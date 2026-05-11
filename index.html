@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAP Cycle Count — PATCH Test</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #0d0f12;
+    --surface: #151820;
+    --border: #252a35;
+    --accent: #00e5ff;
+    --accent-dim: rgba(0,229,255,0.08);
+    --success: #00e676;
+    --error: #ff1744;
+    --warn: #ffab00;
+    --text: #e0e6f0;
+    --muted: #5a6478;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.25rem;
+    margin-bottom: 2rem;
+  }
+
+  .header h1 {
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .header p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+    line-height: 1.6;
+  }
+
+  .warning-box {
+    background: rgba(255,171,0,0.08);
+    border: 1px solid rgba(255,171,0,0.35);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 2rem;
+    font-size: 0.8rem;
+    color: var(--warn);
+    line-height: 1.7;
+    font-family: var(--mono);
+  }
+
+  .warning-box strong { display: block; margin-bottom: 0.25rem; letter-spacing: 0.05em; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    max-width: 1100px;
+  }
+
+  @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.5rem;
+  }
+
+  .card h2 {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.25rem;
+  }
+
+  .field { margin-bottom: 1rem; }
+
+  label {
+    display: block;
+    font-size: 0.72rem;
+    font-family: var(--mono);
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+    letter-spacing: 0.08em;
+  }
+
+  label .required { color: var(--accent); margin-left: 3px; }
+  label .hint { color: #3a4256; margin-left: 6px; font-size: 0.68rem; }
+
+  input, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    padding: 0.55rem 0.75rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-dim);
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 0.6rem 1.25rem;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #33eaff; }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+  .btn-secondary { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-warn { background: transparent; color: var(--warn); border: 1px solid rgba(255,171,0,0.3); }
+  .btn-warn:hover { background: rgba(255,171,0,0.08); }
+  .btn-warn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-danger { background: transparent; color: var(--error); border: 1px solid rgba(255,23,68,0.3); }
+  .btn-danger:hover { background: rgba(255,23,68,0.08); }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    margin-bottom: 1rem;
+    border: 1px solid transparent;
+  }
+  .status-bar.idle    { background: rgba(90,100,120,0.15); border-color: var(--border); color: var(--muted); }
+  .status-bar.loading { background: rgba(255,171,0,0.08);  border-color: rgba(255,171,0,0.3); color: var(--warn); }
+  .status-bar.success { background: rgba(0,230,118,0.08);  border-color: rgba(0,230,118,0.3); color: var(--success); }
+  .status-bar.error   { background: rgba(255,23,68,0.08);   border-color: rgba(255,23,68,0.3);  color: var(--error); }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .idle .dot    { background: var(--muted); }
+  .loading .dot { background: var(--warn); animation: pulse 1s infinite; }
+  .success .dot { background: var(--success); }
+  .error .dot   { background: var(--error); }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .log-card { grid-column: 1 / -1; }
+
+  .log-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    line-height: 1.7;
+    min-height: 200px;
+    max-height: 400px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .log-entry { display: block; }
+  .log-entry.info  { color: var(--muted); }
+  .log-entry.send  { color: var(--warn); }
+  .log-entry.ok    { color: var(--success); }
+  .log-entry.fail  { color: var(--error); }
+  .log-entry.data  { color: #7ecfff; }
+  .log-entry.token { color: #b39ddb; }
+
+  .log-box::-webkit-scrollbar { width: 4px; }
+  .log-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .token-badge {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 3px;
+    background: rgba(179,157,219,0.1);
+    border: 1px solid rgba(179,157,219,0.25);
+    color: #b39ddb;
+    word-break: break-all;
+    display: block;
+    margin-top: 0.5rem;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+
+  .step-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .current-item-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.85rem;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .item-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.2rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .item-row:last-child { border-bottom: none; }
+  .item-row .key { color: var(--muted); }
+  .item-row .val { color: var(--text); }
+  .item-row .val.highlight { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>// SAP CYCLE COUNT — PATCH TEST</h1>
+  <p>Verifies that we can write a physical count back to an existing PI document item via OData PATCH.<br>
+  Uses <code style="color:var(--accent)">MM_IM_PHYS_INV_DOC_SRV · C_PhysInvtryDocItemObjPage</code></p>
+</div>
+
+<div class="warning-box">
+  <strong>⚠ CAUTION — THIS WRITES TO LIVE SAP</strong>
+  Use a PI document that is safe to test on — ideally one already counted, or a test document.
+  The PATCH will set the counted quantity and mark the item as counted in SAP.
+</div>
+
+<div class="grid">
+
+  <!-- Step 1: CSRF -->
+  <div class="card">
+    <h2>Step 01 — CSRF Token</h2>
+
+    <div id="csrfStatus" class="status-bar idle">
+      <div class="dot"></div>
+      <span id="csrfStatusText">Not fetched</span>
+    </div>
+
+    <div class="field">
+      <label>SAP BASE URL</label>
+      <input type="text" id="baseUrl"
+        value="https://vhlfwps4ci.sap.lakeviewfarms.com:44300/sap/opu/odata/sap/MM_IM_PHYS_INV_DOC_SRV" />
+    </div>
+
+    <div id="tokenDisplay" style="display:none;">
+      <div class="step-label">Token</div>
+      <span class="token-badge" id="tokenValue">—</span>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" onclick="fetchCsrfToken()">Fetch CSRF Token</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Target Document -->
+  <div class="card">
+    <h2>Step 02 — Target PI Document Item</h2>
+
+    <div class="field">
+      <label>PI DOCUMENT NUMBER <span class="required">*</span></label>
+      <input type="text" id="piDoc" placeholder="e.g. 100004581" />
+    </div>
+
+    <div class="field">
+      <label>FISCAL YEAR <span class="required">*</span></label>
+      <input type="text" id="fiscalYear" value="2026" maxlength="4" />
+    </div>
+
+    <div class="field">
+      <label>DOCUMENT ITEM <span class="hint">usually 001</span></label>
+      <input type="text" id="docItem" value="001" maxlength="3" />
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="step-label">Verify — Fetch Current Item First</div>
+    <p style="font-size:0.75rem; color:var(--muted); margin-bottom:0.75rem; line-height:1.6;">
+      Pull the current item from SAP before patching so you can confirm material, book qty, and current status.
+    </p>
+
+    <div class="actions">
+      <button class="btn-secondary" onclick="fetchCurrentItem()">Fetch Current Item</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Current Item Preview -->
+  <div class="card">
+    <h2>Step 03 — Current Item State</h2>
+
+    <div id="itemPreview">
+      <p style="font-size:0.78rem; color:var(--muted);">Fetch the item first to see its current state.</p>
+    </div>
+  </div>
+
+  <!-- Step 4: PATCH payload -->
+  <div class="card">
+    <h2>Step 04 — Enter Count + PATCH</h2>
+
+    <div id="patchStatus" class="status-bar idle">
+      <div class="dot"></div>
+      <span id="patchStatusText">Waiting</span>
+    </div>
+
+    <div class="field">
+      <label>COUNTED QUANTITY <span class="required">*</span><span class="hint">in base UOM</span></label>
+      <input type="number" id="countedQty" placeholder="e.g. 500" step="0.001" min="0" />
+    </div>
+
+    <div class="field">
+      <label>MARK AS COUNTED</label>
+      <select id="isCounted">
+        <option value="true">Yes — mark item as counted</option>
+        <option value="false">No — save quantity only</option>
+      </select>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="step-label">PATCH Payload Preview</div>
+    <div class="log-box" id="patchPreview" style="min-height:60px; max-height:100px; color:#7ecfff;">
+Click "Preview" to see payload
+    </div>
+
+    <div class="actions">
+      <button class="btn-secondary" onclick="previewPatch()">Preview</button>
+      <button class="btn-warn" id="patchBtn" onclick="executePatch()" disabled>PATCH to SAP</button>
+      <button class="btn-danger" onclick="resetAll()">Reset</button>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="card log-card">
+    <h2>Activity Log</h2>
+    <div class="log-box" id="logBox"></div>
+  </div>
+
+</div>
+
+<script>
+  let csrfToken = null;
+  let currentItem = null;
+
+  function log(msg, type = 'info') {
+    const box = document.getElementById('logBox');
+    const ts = new Date().toLocaleTimeString('en-US', { hour12: false });
+    const entry = document.createElement('span');
+    entry.className = `log-entry ${type}`;
+    entry.textContent = `[${ts}] ${msg}\n`;
+    box.appendChild(entry);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function setStatus(elId, textId, state, msg) {
+    const el = document.getElementById(elId);
+    el.className = `status-bar ${state}`;
+    document.getElementById(textId).textContent = msg;
+  }
+
+  function buildItemUrl() {
+    const base = document.getElementById('baseUrl').value.trim();
+    const doc = document.getElementById('piDoc').value.trim().padStart(10, '0');
+    const year = document.getElementById('fiscalYear').value.trim();
+    const item = document.getElementById('docItem').value.trim().padStart(3, '0');
+    return `${base}/C_PhysInvtryDocItemObjPage(FiscalYear='${year}',PhysicalInventoryDocument='${doc}',PhysicalInventoryDocumentItem='${item}')`;
+  }
+
+  async function fetchCsrfToken() {
+    const baseUrl = document.getElementById('baseUrl').value.trim();
+    setStatus('csrfStatus', 'csrfStatusText', 'loading', 'Fetching...');
+    log('→ GET ' + baseUrl + '  [X-CSRF-Token: Fetch]', 'send');
+
+    try {
+      const res = await fetch(baseUrl, {
+        method: 'GET',
+        credentials: 'include',
+        headers: { 'X-CSRF-Token': 'Fetch', 'Accept': 'application/json' }
+      });
+
+      const token = res.headers.get('x-csrf-token') || res.headers.get('X-CSRF-Token');
+      if (!token || token === 'Required') throw new Error(`No token. Status: ${res.status}`);
+
+      csrfToken = token;
+      log(`✓ CSRF token: ${token.substring(0, 20)}...`, 'token');
+      setStatus('csrfStatus', 'csrfStatusText', 'success', 'Token acquired');
+      document.getElementById('tokenDisplay').style.display = 'block';
+      document.getElementById('tokenValue').textContent = token;
+      document.getElementById('patchBtn').disabled = false;
+
+    } catch (err) {
+      log(`✗ CSRF failed: ${err.message}`, 'fail');
+      setStatus('csrfStatus', 'csrfStatusText', 'error', err.message);
+    }
+  }
+
+  async function fetchCurrentItem() {
+    const doc = document.getElementById('piDoc').value.trim();
+    if (!doc) { log('✗ Enter a PI Document number first', 'fail'); return; }
+
+    const url = buildItemUrl() + '?$format=json';
+    log(`→ GET ${url}`, 'send');
+
+    try {
+      const res = await fetch(url, {
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      const data = await res.json();
+      currentItem = data.d;
+
+      log(`✓ Item fetched: Material ${currentItem.Material}, Qty ${currentItem.Quantity} ${currentItem.MaterialBaseUnit}`, 'ok');
+
+      // Render preview
+      const preview = document.getElementById('itemPreview');
+      preview.innerHTML = `
+        <div class="current-item-box">
+          <div class="item-row"><span class="key">Material</span><span class="val highlight">${currentItem.Material}</span></div>
+          <div class="item-row"><span class="key">Storage Loc</span><span class="val">${currentItem.StorageLocation}</span></div>
+          <div class="item-row"><span class="key">Bin</span><span class="val">${currentItem.WarehouseStorageBin || '—'}</span></div>
+          <div class="item-row"><span class="key">Batch</span><span class="val">${currentItem.Batch || '—'}</span></div>
+          <div class="item-row"><span class="key">Book Qty (pre-count)</span><span class="val">${currentItem.BookQtyBfrCountInMatlBaseUnit} ${currentItem.MaterialBaseUnit}</span></div>
+          <div class="item-row"><span class="key">Current Counted Qty</span><span class="val highlight">${currentItem.Quantity} ${currentItem.MaterialBaseUnit}</span></div>
+          <div class="item-row"><span class="key">Is Counted</span><span class="val">${currentItem.PhysicalInventoryItemIsCounted}</span></div>
+          <div class="item-row"><span class="key">Difference Posted</span><span class="val">${currentItem.PhysInvtryDifferenceIsPosted}</span></div>
+          <div class="item-row"><span class="key">Status</span><span class="val">${currentItem.PhysicalInventoryStatusText || '—'}</span></div>
+        </div>
+      `;
+
+      // Pre-fill qty field with current value
+      document.getElementById('countedQty').value = parseFloat(currentItem.Quantity) || '';
+
+    } catch (err) {
+      log(`✗ Fetch failed: ${err.message}`, 'fail');
+      document.getElementById('itemPreview').innerHTML =
+        `<p style="color:var(--error);font-family:var(--mono);font-size:0.78rem;">${err.message}</p>`;
+    }
+  }
+
+  function previewPatch() {
+    const qty = parseFloat(document.getElementById('countedQty').value);
+    const isCounted = document.getElementById('isCounted').value === 'true';
+
+    if (isNaN(qty)) {
+      document.getElementById('patchPreview').textContent = '✗ Enter a quantity first';
+      return;
+    }
+
+    const payload = {
+      Quantity: qty.toFixed(3),
+      PhysicalInventoryItemIsCounted: isCounted
+    };
+
+    document.getElementById('patchPreview').textContent = JSON.stringify(payload, null, 2);
+    log('Patch payload previewed', 'info');
+  }
+
+  async function executePatch() {
+    if (!csrfToken) { log('✗ No CSRF token', 'fail'); return; }
+
+    const doc = document.getElementById('piDoc').value.trim();
+    const qty = parseFloat(document.getElementById('countedQty').value);
+
+    if (!doc) { log('✗ PI Document number required', 'fail'); return; }
+    if (isNaN(qty)) { log('✗ Counted quantity required', 'fail'); return; }
+
+    const isCounted = document.getElementById('isCounted').value === 'true';
+    const url = buildItemUrl();
+
+    const payload = {
+      Quantity: qty.toFixed(3),
+      PhysicalInventoryItemIsCounted: isCounted
+    };
+
+    setStatus('patchStatus', 'patchStatusText', 'loading', 'Patching SAP...');
+    log(`→ PATCH ${url}`, 'send');
+    log(`  Payload: ${JSON.stringify(payload)}`, 'data');
+
+    document.getElementById('patchBtn').disabled = true;
+
+    try {
+      const res = await fetch(url, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-Token': csrfToken,
+          'If-Match': '*'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.status === 204) {
+        log(`✓ PATCH success — HTTP 204 No Content`, 'ok');
+        log(`  SAP accepted the count. Quantity: ${qty.toFixed(3)}, IsCounted: ${isCounted}`, 'ok');
+        setStatus('patchStatus', 'patchStatusText', 'success', `Count written — ${qty.toFixed(3)} accepted`);
+        // Re-fetch to confirm
+        setTimeout(() => {
+          log('Re-fetching item to confirm...', 'info');
+          fetchCurrentItem();
+        }, 1000);
+
+      } else {
+        const responseText = await res.text();
+        let errMsg;
+        try {
+          const errData = JSON.parse(responseText);
+          errMsg = errData?.error?.message?.value || errData?.error?.message || responseText;
+        } catch { errMsg = responseText; }
+
+        log(`✗ PATCH failed — HTTP ${res.status}: ${errMsg}`, 'fail');
+        setStatus('patchStatus', 'patchStatusText', 'error', `HTTP ${res.status}`);
+      }
+
+    } catch (err) {
+      log(`✗ Network error: ${err.message}`, 'fail');
+      setStatus('patchStatus', 'patchStatusText', 'error', err.message);
+    } finally {
+      document.getElementById('patchBtn').disabled = false;
+    }
+  }
+
+  function resetAll() {
+    csrfToken = null;
+    currentItem = null;
+    document.getElementById('patchBtn').disabled = true;
+    document.getElementById('tokenDisplay').style.display = 'none';
+    document.getElementById('patchPreview').textContent = 'Click "Preview" to see payload';
+    document.getElementById('itemPreview').innerHTML = '<p style="font-size:0.78rem;color:var(--muted);">Fetch the item first.</p>';
+    setStatus('csrfStatus', 'csrfStatusText', 'idle', 'Not fetched');
+    setStatus('patchStatus', 'patchStatusText', 'idle', 'Waiting');
+    log('--- Reset ---', 'info');
+  }
+
+  log('PATCH test harness ready.', 'info');
+  log('Step 01: Fetch CSRF token.', 'info');
+  log('Step 02: Enter a PI Doc number and fetch the current item to verify it.', 'info');
+  log('Step 03: Enter your count quantity and PATCH.', 'info');
+  log('A 204 response means SAP accepted the write.', 'info');
+</script>
+</body>
+</html>
